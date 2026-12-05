@@ -2,7 +2,7 @@
 
 HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML 文件并填写应用名、包名，即可在本地生成可安装的 APK。二进制清单编码、ZIP 组装、v1/v2 签名全部由纯 Java 实现，全程离线，不依赖 aapt2 / d8 / Gradle / Android SDK / 服务器。
 
-当前版本：**v1.3.1**　｜　系统要求：**Android 8.0（API 26）及以上**　｜　许可证：**MIT**
+当前发布：**v1.3.1**（与 v1.3 为同一 APK 构建）　｜　系统要求：**Android 8.0（API 26）及以上**　｜　许可证：**MIT**
 
 ## 界面预览
 
@@ -41,6 +41,18 @@ HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML �
 - 网页通过 `file://` 加载，请求远程接口会遇到跨域限制，纯本地页面不受影响。
 - 本应用自身包名为 `com.htmitoapk.A`，包含大写字母；部分应用商店要求包名全小写。
 - 最低支持 Android 8.0（API 26）。
+
+## 版本历史
+
+| 版本 | 说明 |
+|---|---|
+| v1.0 | 第一版；`versionName` 1.0 / `versionCode` 1；包名 `com.doubao.html2apk` |
+| v1.1 | 英文版中间构建；`versionName` 1.1 / `versionCode` 2；包名 `com.doubao.html2apk` |
+| v1.2 | 源码阶段；`versionName` 1.2 / `versionCode` 3；采用固定密钥方案，无独立 APK 资产 |
+| v1.3 | 第二版；`versionName` 1.3 / `versionCode` 4；包名 `com.htmitoapk.A`，改为按包名在运行时生成密钥 |
+| v1.3.1 | 与 v1.3 为同一 APK 构建（SHA256 相同），仅做规范命名、源码打包与文档整理 |
+
+> `HTML2APK-v1.3.1.apk` 与 gfgjdkf 仓库的 `HTML2APK-v1.3.apk` 为同一文件，SHA256 均为 `dc84ba2b5c8a7f118d44cb1a87847e18c7f32057c8d581ed6530531a099cbd26`。
 
 ## 源码与构建
 
