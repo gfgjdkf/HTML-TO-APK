@@ -12,6 +12,7 @@ HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML �
 
 - 下载地址：[Releases · HTML-TO-APK](https://github.com/gfgjdkf/HTML-TO-APK/releases/latest)
 - 安装包：`HTML2APK-v1.3.1.apk`
+- 源码包：`HTML2APK-Android-v1.3.1-source.zip`（同一 Release 提供）
 - 系统要求：Android 8.0（API 26）及以上
 - 安装步骤：
   1. 下载 APK 到手机；
