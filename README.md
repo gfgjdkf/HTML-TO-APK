@@ -52,23 +52,6 @@ HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML �
 | v1.3 | 第二版；`versionName` 1.3 / `versionCode` 4；包名 `com.htmitoapk.A`，改为按包名在运行时生成密钥 |
 | v1.3.1 | 与 v1.3 为同一 APK 构建（SHA256 相同），仅做规范命名、源码打包与文档整理 |
 
-> `HTML2APK-v1.3.1.apk` 与 gfgjdkf 仓库的 `HTML2APK-v1.3.apk` 为同一文件，SHA256 均为 `dc84ba2b5c8a7f118d44cb1a87847e18c7f32057c8d581ed6530531a099cbd26`。
-
-## 源码与构建
-
-源码与完整安卓工程位于 [gfgjdkf/gfgjdkf](https://github.com/gfgjdkf/gfgjdkf)，源码包可在该仓库的 [Releases](https://github.com/gfgjdkf/gfgjdkf/releases/latest) 下载（`HTML2APK-Android-v1.3.1-source.zip`）。
-
-本地构建需要 JDK 17、Android build-tools 34 和 platform 34：
-
-```bash
-export JDK=/path/to/jdk-17
-export SDK=/path/to/android-sdk
-bash tools/build.sh
-# 产物：build/HTML2APK.apk
-```
-
-首次运行会自动在 `keys/` 下生成构建签名密钥（已加入 `.gitignore`）；也可以通过 `KS_PATH`、`KS_ALIAS`、`KS_PASS` 使用自己的密钥。
-
 ## 安全与签名
 
 - 仓库不包含任何私钥，也不需要在仓库中存放密钥。
