@@ -1,6 +1,6 @@
 # HTML2APK · 手机端 HTML → APK 转换器
 
-HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML 文件并填写应用名、包名，即可在本地生成可安装的 APK。二进制清单编码、ZIP 组装、v1/v2/v3 签名全部由纯 Java 实现，全程离线，不依赖 aapt2 / d8 / Gradle / Android SDK / 服务器。
+HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML 文件并填写应用名、包名，即可在本地生成可安装的 APK。二进制清单编码、ZIP 组装、v1/v2 签名全部由纯 Java 实现，全程离线，不依赖 aapt2 / d8 / Gradle / Android SDK / 服务器。
 
 当前版本：**v1.3.1**　｜　系统要求：**Android 8.0（API 26）及以上**　｜　许可证：**MIT**
 
@@ -29,7 +29,7 @@ HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML �
 ## 功能特性
 
 - 手机端离线完成打包与签名，无需电脑、服务器或网络。
-- 纯 Java 打包链路：手写 AXML、ZIP 组装、内嵌 apksig 完成 v1/v2/v3 签名。
+- 纯 Java 打包链路：手写 AXML、ZIP 组装、内嵌 apksig 完成 v1/v2 签名。
 - 支持填写应用名称和包名，一键生成并调起系统安装器。
 - 运行时按包名为每个应用生成独立的 RSA 2048 密钥和自签名证书，工程内不保存私钥。
 - 中英双语界面，跟随系统语言，也可在标题栏手动切换。
