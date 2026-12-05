@@ -19,6 +19,15 @@ HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML �
   2. 在系统提示中允许「安装未知来源应用」；
   3. 按提示完成安装。
 
+## 资产与版本对应
+
+本仓库 git 历史仅包含文档提交（README、LICENSE），未包含源代码；两个资产均随 tag `html-to-apk1` 的 Release 发布，无对应代码提交。以下版本信息为对资产的实际读取结果。
+
+| 资产 | 实测 versionName / versionCode | 对应 tag / 提交 | 说明 |
+|---|---|---|---|
+| `HTML2APK-v1.3.1.apk` | 1.3 / 4 | tag `html-to-apk1`（指向文档提交 b45ea7b） | 应用 v1.3.1；无对应代码提交，以 Release 资产发布 |
+| `HTML2APK-Android-v1.3.1-source.zip` | 1.3 / 4 | tag `html-to-apk1`（指向文档提交 b45ea7b） | 与 `HTML2APK-v1.3.1.apk` 同版本（包名 com.htmitoapk.A 一致），APK 内 `assets/shell.dex` 与源码包中的同名文件字节一致；无对应代码提交 |
+
 ## 使用步骤
 
 1. 打开 HTML2APK，选择一个本地 HTML 文件。
