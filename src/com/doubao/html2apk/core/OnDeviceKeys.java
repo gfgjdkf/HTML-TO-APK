@@ -5,20 +5,26 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.security.Key;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.SecureRandom;
 import java.security.Signature;
+import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.Enumeration;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -27,6 +33,8 @@ import java.util.TimeZone;
  *
  * 同一个包名复用同一套密钥，因此重新生成仍然可以覆盖升级；
  * 不同包名各自独立，不再出现“所有人共用一把私钥”的问题。
+ *
+ * 支持把全部包名的签名身份导出为受密码保护的 PKCS12，并在换机后导入恢复。
  */
 public final class OnDeviceKeys {
 
@@ -73,6 +81,85 @@ public final class OnDeviceKeys {
         write(keyFile, pair.getPrivate().getEncoded());
         write(certFile, certDer);
         return new Identity(pair.getPrivate(), parse(certDer));
+    }
+
+    /** 目录下是否已有完整的密钥/证书对。 */
+    public static boolean hasIdentities(File dir) {
+        File[] files = dir.listFiles();
+        if (files == null) return false;
+        for (File f : files) {
+            String name = f.getName();
+            if (name.endsWith(".pk8") && name.length() > 4
+                    && new File(dir, name.substring(0, name.length() - 4) + ".crt").isFile()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 把目录下全部包名身份导出为受密码保护的 PKCS12。
+     *
+     * @return 导出的条目数；0 表示没有可导出的密钥
+     */
+    public static int exportPkcs12(File dir, OutputStream out, char[] password) throws Exception {
+        File[] files = dir.listFiles();
+        KeyStore ks = KeyStore.getInstance("PKCS12");
+        ks.load(null, null);
+        int count = 0;
+        if (files != null) {
+            for (File keyFile : files) {
+                String name = keyFile.getName();
+                if (!name.endsWith(".pk8") || name.length() <= 4) continue;
+                String base = name.substring(0, name.length() - 4);
+                File certFile = new File(dir, base + ".crt");
+                if (!certFile.isFile()) continue;
+                PrivateKey key = KeyFactory.getInstance("RSA")
+                        .generatePrivate(new PKCS8EncodedKeySpec(read(keyFile)));
+                X509Certificate cert = parse(read(certFile));
+                ks.setKeyEntry(base, key, password, new Certificate[]{cert});
+                count++;
+            }
+        }
+        if (count == 0) return 0;
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        ks.store(buf, password);
+        out.write(buf.toByteArray());
+        out.flush();
+        return count;
+    }
+
+    /**
+     * 从 PKCS12 恢复全部 RSA 密钥条目；同名条目会覆盖现有文件。
+     *
+     * @return 导入的条目数；0 表示没有可用密钥
+     */
+    public static int importPkcs12(File dir, InputStream in, char[] password) throws Exception {
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            throw new java.io.IOException("无法创建密钥目录：" + dir);
+        }
+        KeyStore ks = KeyStore.getInstance("PKCS12");
+        ks.load(in, password);
+        int count = 0;
+        Enumeration<String> aliases = ks.aliases();
+        while (aliases.hasMoreElements()) {
+            String alias = aliases.nextElement();
+            if (!ks.isKeyEntry(alias)) continue;
+            Key key = ks.getKey(alias, password);
+            if (!(key instanceof PrivateKey) || !"RSA".equals(key.getAlgorithm())) continue;
+            Certificate[] chain = ks.getCertificateChain(alias);
+            if (chain == null || chain.length == 0) continue;
+            if (!(chain[0] instanceof X509Certificate)) continue;
+            String base = safe(alias);
+            if (base.length() == 0) continue;
+            byte[] keyDer = key.getEncoded();
+            byte[] certDer = chain[0].getEncoded();
+            if (keyDer == null || certDer == null) continue;
+            write(new File(dir, base + ".pk8"), keyDer);
+            write(new File(dir, base + ".crt"), certDer);
+            count++;
+        }
+        return count;
     }
 
     private static byte[] buildTbs(KeyPair pair) {
