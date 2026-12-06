@@ -1,5 +1,7 @@
 # HTML2APK · 手机端 HTML → APK 转换器
 
+[English](README.en.md) | 简体中文
+
 HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML 文件并填写应用名、包名，即可在本地生成可安装的 APK。二进制清单编码、ZIP 组装、v1/v2 签名全部由纯 Java 实现，全程离线，不依赖 aapt2 / d8 / Gradle / Android SDK / 服务器。
 
 当前发布：**v1.3.1**（与 v1.3 为同一 APK 构建）　｜　系统要求：**Android 8.0（API 26）及以上**　｜　许可证：**MIT**
@@ -10,9 +12,9 @@ HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML �
 
 ## 下载与安装
 
-- 下载地址：[Releases · HTML-TO-APK](https://github.com/gfgjdkf/HTML-TO-APK/releases/latest)
-- 安装包：`HTML2APK-v1.3.1.apk`
-- 源码包：`HTML2APK-Android-v1.3.1-source.zip`（同一 Release 提供）
+- 下载页面：[Releases · v1.3.1](https://github.com/gfgjdkf/HTML-TO-APK/releases/tag/v1.3.1)
+- 安装包：[`HTML2APK-v1.3.1.apk`](https://github.com/gfgjdkf/HTML-TO-APK/releases/download/v1.3.1/HTML2APK-v1.3.1.apk)
+- 源码包：[`HTML2APK-Android-v1.3.1-source.zip`](https://github.com/gfgjdkf/HTML-TO-APK/releases/download/v1.3.1/HTML2APK-Android-v1.3.1-source.zip)（源码同时已入库，见「目录结构」）
 - 系统要求：Android 8.0（API 26）及以上
 - 安装步骤：
   1. 下载 APK 到手机；
@@ -21,12 +23,12 @@ HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML �
 
 ## 资产与版本对应
 
-本仓库 git 历史仅包含文档提交（README、LICENSE），未包含源代码；两个资产均随 tag `html-to-apk1` 的 Release 发布，无对应代码提交。以下版本信息为对资产的实际读取结果。
+源码已入库（`app/`、`src/`、`libs/`、`tools/`），两个资产随 tag `v1.3.1` 的 Release 发布。以下版本信息为对资产的实际读取结果。
 
 | 资产 | 实测 versionName / versionCode | 对应 tag / 提交 | 说明 |
 |---|---|---|---|
-| `HTML2APK-v1.3.1.apk` | 1.3 / 4 | tag `html-to-apk1`（指向文档提交 b45ea7b） | 应用 v1.3.1；无对应代码提交，以 Release 资产发布 |
-| `HTML2APK-Android-v1.3.1-source.zip` | 1.3 / 4 | tag `html-to-apk1`（指向文档提交 b45ea7b） | 与 `HTML2APK-v1.3.1.apk` 同版本（包名 com.htmitoapk.A 一致），APK 内 `assets/shell.dex` 与源码包中的同名文件字节一致；无对应代码提交 |
+| `HTML2APK-v1.3.1.apk` | 1.3 / 4 | tag `v1.3.1`（源码提交 ba78678） | 应用 v1.3.1；与源码包同版本 |
+| `HTML2APK-Android-v1.3.1-source.zip` | 1.3 / 4 | tag `v1.3.1`（源码提交 ba78678） | 源码已入库；与 APK 同版本（包名 com.htmitoapk.A 一致），APK 内 `assets/shell.dex` 与源码中的同名文件字节一致 |
 
 ## 使用步骤
 
@@ -43,6 +45,50 @@ HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML �
 - 支持填写应用名称和包名，一键生成并调起系统安装器。
 - 运行时按包名为每个应用生成独立的 RSA 2048 密钥和自签名证书，工程内不保存私钥。
 - 中英双语界面，跟随系统语言，也可在标题栏手动切换。
+
+## 目录结构
+
+```
+.
+├── app/
+│   ├── AndroidManifest.xml           应用清单（包名 com.htmitoapk.A）
+│   ├── res/                          应用名称与图标资源
+│   └── assets/shell.dex              网页外壳 dex（所有生成的应用共用）
+├── src/com/doubao/html2apk/
+│   ├── ConverterActivity.java        主界面：选文件 / 填名称 / 生成 / 安装（中英双语）
+│   ├── ApkFileProvider.java          把 APK 交给系统安装器
+│   ├── core/MiniApkBuilder.java      AXML 编码 + ZIP 组装 + apksig 签名
+│   ├── core/OnDeviceKeys.java        按包名生成并缓存运行时签名身份
+│   └── shell/ShellActivity.java      生成应用的 WebView 外壳
+├── libs/apksigner.jar                apksig 签名库（Apache License 2.0）
+├── tools/build.sh                    无 Gradle 构建脚本（构建入口）
+├── README.md / README.en.md
+├── LICENSE
+└── .gitignore
+```
+
+构建入口为 `tools/build.sh`，详见下节。
+
+## 构建
+
+需要 JDK 17、Android build-tools 34 与 platform 34：
+
+```bash
+export JDK=/path/to/jdk-17
+export SDK=/path/to/android-sdk    # 含 build-tools/34.0.0 与 platforms/android-34/android.jar
+bash tools/build.sh
+# 产物：build/HTML2APK.apk
+```
+
+首次运行会在 `keys/` 下生成构建签名密钥 `app.p12` 与随机口令文件 `.pass`（权限 600，已被 `.gitignore` 排除）。也可通过 `KS_PATH`、`KS_ALIAS`、`KS_PASS` 指定已有密钥。
+
+## 签名与密钥
+
+- 仓库不包含私钥或 keystore；`.gitignore` 已排除 `keys/`、`*.p12`、`*.pk8`、`*.der` 等。
+- 本工具自身签名：`tools/build.sh` 在首次构建时生成 `keys/app.p12`（PKCS12）与随机口令文件 `keys/.pass`，仅用于给本应用 APK 签名，不会打进 APK。
+- 生成应用的签名：运行时由 `OnDeviceKeys` 按包名生成本机 RSA 2048 密钥与自签名证书（`CN=HTML2APK OnDevice`，SHA256withRSA，有效期至 2049-12-31），私钥与证书保存在应用私有目录 `files/signing/<包名>.pk8` 和 `.crt`。
+- 升级一致性：同一设备上同一包名复用同一套密钥，可覆盖升级；清除应用数据、卸载或更换设备会生成新密钥，旧版本只能卸载后重装。
+- 风险：签名身份只保存在本机，没有密钥托管或备份；设备数据丢失会导致升级链断裂。该方案适合个人或内部使用，上架应用商店应改用固定发布密钥并妥善保管。
 
 ## 已知限制
 
@@ -61,13 +107,6 @@ HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML �
 | v1.2 | 源码阶段；`versionName` 1.2 / `versionCode` 3；采用固定密钥方案，无独立 APK 资产 |
 | v1.3 | 第二版；`versionName` 1.3 / `versionCode` 4；包名 `com.htmitoapk.A`，改为按包名在运行时生成密钥 |
 | v1.3.1 | 与 v1.3 为同一 APK 构建（SHA256 相同），仅做规范命名、源码打包与文档整理 |
-
-## 安全与签名
-
-- 仓库不包含任何私钥，也不需要在仓库中存放密钥。
-- 工具运行时为本机生成的每个包名单独创建 RSA 2048 密钥和自签名证书，保存在应用私有目录 `files/signing/`。
-- 同一包名复用同一套密钥，可以覆盖升级；不同包名、不同设备之间互不影响。
-- 构建本工具自身 APK 的签名密钥由构建者在本地生成，不随仓库分发。
 
 ## 许可证
 
