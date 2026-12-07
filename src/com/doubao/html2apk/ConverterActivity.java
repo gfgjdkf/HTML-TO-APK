@@ -30,10 +30,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.text.SimpleDateFormat;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -45,8 +42,6 @@ import java.util.concurrent.Executors;
 public class ConverterActivity extends Activity {
 
     private static final int REQ_PICK = 1001;
-    private static final int REQ_EXPORT = 1002;
-    private static final int REQ_IMPORT = 1003;
     private static final String PREF = "h2a";
     private static final String KEY_LANG = "lang"; // zh / en / auto
 
@@ -59,7 +54,6 @@ public class ConverterActivity extends Activity {
     private byte[] htmlBytes;
     private boolean en;
     private String langPref;
-    private char[] exportPass;
 
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
 
@@ -190,40 +184,6 @@ public class ConverterActivity extends Activity {
                 "Tip: the installer opens automatically after building.\nIf Android warns about unknown sources, allow it once."));
         root.addView(tvLog);
 
-        root.addView(label(t("④ 签名密钥备份（可选）", "④ Signing key backup (optional)")), lp(-1, -2, 24, 6));
-
-        TextView backupHint = new TextView(this);
-        backupHint.setText(t(
-                "导出的 PKCS12 受密码保护，可用于换机恢复；导入会覆盖同包名的现有密钥。",
-                "The exported PKCS12 is password-protected and can be restored on a new device. Importing overwrites existing keys for the same package."));
-        backupHint.setTextSize(12);
-        backupHint.setTextColor(Color.parseColor("#6B7280"));
-        backupHint.setPadding(0, 0, 0, dp(8));
-        root.addView(backupHint);
-
-        LinearLayout backupRow = new LinearLayout(this);
-        backupRow.setOrientation(LinearLayout.HORIZONTAL);
-
-        Button btnExport = primary(t("导出密钥", "Export keys"), "#6B7280");
-        btnExport.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                promptExport();
-            }
-        });
-
-        Button btnImport = primary(t("导入密钥", "Import keys"), "#6B7280");
-        btnImport.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                pickImport();
-            }
-        });
-
-        LinearLayout.LayoutParams exportLp = new LinearLayout.LayoutParams(0, dp(44), 1f);
-        exportLp.rightMargin = dp(8);
-        backupRow.addView(btnExport, exportLp);
-        backupRow.addView(btnImport, new LinearLayout.LayoutParams(0, dp(44), 1f));
-        root.addView(backupRow);
-
         return scroll;
     }
 
@@ -267,217 +227,9 @@ public class ConverterActivity extends Activity {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    // ---------------- 签名密钥备份 ----------------
-    private File signingDir() {
-        return new File(getFilesDir(), "signing");
-    }
-
-    private EditText passwordInput(String hint) {
-        EditText e = input("", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        e.setHint(hint);
-        e.setSingleLine(true);
-        return e;
-    }
-
-    private void promptExport() {
-        if (!OnDeviceKeys.hasIdentities(signingDir())) {
-            toast(t("还没有可导出的签名密钥", "No signing keys to export yet"));
-            return;
-        }
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(20), 0, dp(20), 0);
-        final EditText pass1 = passwordInput(t("密码（至少 6 位）", "Password (at least 6 characters)"));
-        final EditText pass2 = passwordInput(t("再次输入密码", "Repeat password"));
-        box.addView(pass1, lp(-1, -2, 0, 8));
-        box.addView(pass2);
-
-        final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(t("导出签名密钥", "Export signing keys"))
-                .setMessage(t("导出全部包名的签名密钥为 PKCS12 文件。",
-                        "Export signing keys for all packages to a PKCS12 file."))
-                .setView(box)
-                .setPositiveButton(t("选择保存位置", "Choose location"), null)
-                .setNegativeButton(t("取消", "Cancel"), null)
-                .create();
-        dialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
-            public void onShow(android.content.DialogInterface d) {
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
-                    public void onClick(View v) {
-                        String p1 = pass1.getText().toString();
-                        String p2 = pass2.getText().toString();
-                        if (p1.length() < 6) {
-                            toast(t("密码至少 6 位", "Password must be at least 6 characters"));
-                            return;
-                        }
-                        if (!p1.equals(p2)) {
-                            toast(t("两次输入的密码不一致", "Passwords do not match"));
-                            return;
-                        }
-                        exportPass = p1.toCharArray();
-                        dialog.dismiss();
-                        launchCreateDocument();
-                    }
-                });
-            }
-        });
-        dialog.show();
-    }
-
-    private void launchCreateDocument() {
-        String stamp = new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date());
-        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("application/x-pkcs12");
-        i.putExtra(Intent.EXTRA_TITLE, "html2apk-signing-" + stamp + ".p12");
-        try {
-            startActivityForResult(i, REQ_EXPORT);
-        } catch (Exception e) {
-            if (exportPass != null) {
-                Arrays.fill(exportPass, '\0');
-                exportPass = null;
-            }
-            toast(t("打不开保存位置选择器：", "Cannot open save picker: ") + e.getMessage());
-        }
-    }
-
-    private void pickImport() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("*/*");
-        try {
-            startActivityForResult(i, REQ_IMPORT);
-        } catch (Exception e) {
-            toast(t("打不开文件选择器：", "Cannot open file picker: ") + e.getMessage());
-        }
-    }
-
-    private void promptImportPassword(final Uri uri) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(20), 0, dp(20), 0);
-        final EditText pass = passwordInput(t("备份文件密码", "Backup password"));
-        box.addView(pass);
-
-        final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(t("导入签名密钥", "Import signing keys"))
-                .setMessage(t("导入会覆盖同包名的现有密钥；旧版 APK 可能因签名变化而无法覆盖升级。",
-                        "Importing overwrites existing keys for the same package; previously built APKs may no longer upgrade in place."))
-                .setView(box)
-                .setPositiveButton(t("导入", "Import"), null)
-                .setNegativeButton(t("取消", "Cancel"), null)
-                .create();
-        dialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
-            public void onShow(android.content.DialogInterface d) {
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
-                    public void onClick(View v) {
-                        String s = pass.getText().toString();
-                        if (s.length() == 0) {
-                            toast(t("请输入备份文件密码", "Please enter the backup password"));
-                            return;
-                        }
-                        char[] chars = s.toCharArray();
-                        dialog.dismiss();
-                        startImport(uri, chars);
-                    }
-                });
-            }
-        });
-        dialog.show();
-    }
-
-    private void startExport(final Uri uri, final char[] pass) {
-        tvLog.setText(t("正在导出签名密钥…", "Exporting signing keys…"));
-        pool.execute(new Runnable() {
-            public void run() {
-                try {
-                    final int n;
-                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-                        if (out == null) throw new java.io.IOException("无法写入所选位置");
-                        n = OnDeviceKeys.exportPkcs12(signingDir(), out, pass);
-                    }
-                    runOnUiThread(new Runnable() {
-                        public void run() {
-                            if (n == 0) {
-                                tvLog.setText(t("没有可导出的签名密钥", "No signing keys to export"));
-                                toast(t("没有可导出的签名密钥", "No signing keys to export"));
-                            } else {
-                                tvLog.setText(t("✅ 已导出 " + n + " 个签名密钥",
-                                        "✅ Exported " + n + " signing key(s)"));
-                                toast(t("导出完成", "Export complete"));
-                            }
-                        }
-                    });
-                } catch (final Exception e) {
-                    runOnUiThread(new Runnable() {
-                        public void run() {
-                            tvLog.setText(t("❌ 导出失败：", "❌ Export failed: ") + e);
-                            toast(t("导出失败：", "Export failed: ") + e.getMessage());
-                        }
-                    });
-                } finally {
-                    Arrays.fill(pass, '\0');
-                }
-            }
-        });
-    }
-
-    private void startImport(final Uri uri, final char[] pass) {
-        tvLog.setText(t("正在导入签名密钥…", "Importing signing keys…"));
-        pool.execute(new Runnable() {
-            public void run() {
-                try {
-                    final int n;
-                    try (InputStream in = getContentResolver().openInputStream(uri)) {
-                        if (in == null) throw new java.io.IOException("无法读取所选文件");
-                        n = OnDeviceKeys.importPkcs12(signingDir(), in, pass);
-                    }
-                    runOnUiThread(new Runnable() {
-                        public void run() {
-                            if (n == 0) {
-                                tvLog.setText(t("没有可导入的密钥条目", "No key entries found"));
-                                toast(t("没有可导入的密钥条目", "No key entries found"));
-                            } else {
-                                tvLog.setText(t("✅ 已导入 " + n + " 个签名密钥",
-                                        "✅ Imported " + n + " signing key(s)"));
-                                toast(t("导入完成", "Import complete"));
-                            }
-                        }
-                    });
-                } catch (final Exception e) {
-                    runOnUiThread(new Runnable() {
-                        public void run() {
-                            tvLog.setText(t("❌ 导入失败：", "❌ Import failed: ") + e);
-                            toast(t("导入失败：", "Import failed: ") + e.getMessage());
-                        }
-                    });
-                } finally {
-                    Arrays.fill(pass, '\0');
-                }
-            }
-        });
-    }
-
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_EXPORT) {
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
-                char[] pass = exportPass;
-                exportPass = null;
-                if (pass != null) startExport(data.getData(), pass);
-            } else if (exportPass != null) {
-                Arrays.fill(exportPass, '\0');
-                exportPass = null;
-            }
-            return;
-        }
-        if (requestCode == REQ_IMPORT) {
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
-                promptImportPassword(data.getData());
-            }
-            return;
-        }
         if (requestCode == REQ_PICK && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
             try {
