@@ -4,7 +4,7 @@
 
 HTML2APK is an Android app that turns a local HTML file into an installable APK entirely on the phone. It asks for an app name, package name, and version info, then builds, signs, and launches the installer locally. Binary manifest encoding, ZIP assembly, and v1/v2 signing are implemented in pure Java, with no aapt2 / d8 / Gradle / Android SDK / server dependency.
 
-Current release: **v1.3.1** (same APK build as v1.3) | Minimum Android: **8.0 (API 26)** | License: **MIT**
+Current release: **v1.3.2** | Minimum Android: **8.0 (API 26)** | License: **MIT**
 
 ## Features
 
@@ -30,9 +30,10 @@ Current release: **v1.3.1** (same APK build as v1.3) | Minimum Android: **8.0 (A
 
 ## Download
 
-- Release page: https://github.com/gfgjdkf/HTML-TO-APK/releases/tag/v1.3.1
-- APK: https://github.com/gfgjdkf/HTML-TO-APK/releases/download/v1.3.1/HTML2APK-v1.3.1.apk
-- Source archive: https://github.com/gfgjdkf/HTML-TO-APK/releases/download/v1.3.1/HTML2APK-Android-v1.3.1-source.zip (the source is also in this repository)
+- Release page: https://github.com/gfgjdkf/HTML-TO-APK/releases/tag/v1.3.2
+- APK: https://github.com/gfgjdkf/HTML-TO-APK/releases/download/v1.3.2/HTML2APK-v1.3.2.apk
+- Source archive: https://github.com/gfgjdkf/HTML-TO-APK/releases/download/v1.3.2/HTML2APK-v1.3.2-source.zip (the source is also in this repository)
+- Signing: v1.3.2 uses a new signing certificate, SHA-256 `A9:B2:84:26:6F:80:2E:DC:88:18:F2:F0:4E:03:07:EA:53:16:4D:66:89:FB:0A:95:EC:3B:DF:DF:0B:EA:19:31`, different from v1.3.1; uninstall the old version before installing this one.
 
 ## Build
 
@@ -55,10 +56,10 @@ The script compiles `src/com/doubao/html2apk/shell/ShellActivity.java` with `jav
 
 ## Versions and signing
 
-- Release assets: `HTML2APK-v1.3.1.apk` and `HTML2APK-Android-v1.3.1-source.zip`; both report versionName `1.3` / versionCode `4` and package `com.htmitoapk.A`.
-- v1.3.2 (unreleased): versionName `1.3.2` / versionCode `5`; WebView hardening, configurable version fields, and build-time `shell.dex` generation.
-- The source is imported in this repository (commit `ba78678`); the release tag is `v1.3.1`. The APK's `assets/shell.dex` is byte-identical to the file in the source archive.
-- Release assets and tags are unchanged after v1.3.1. Repository main has since updated the WebView security settings, version inputs, and the `shell.dex` build flow; see Build and Features above.
+- Release assets: `HTML2APK-v1.3.2.apk` and `HTML2APK-v1.3.2-source.zip`; both report versionName `1.3.2` / versionCode `5` and package `com.htmitoapk.A`.
+- The release tag `v1.3.2` points to source commit `b18d15c`. The APK's `assets/shell.dex` is regenerated from source by `tools/build.sh`, not reused from a prebuilt binary.
+- Release assets and tags are immutable after publication.
+- v1.3.2 uses a new signing certificate, different from v1.3.1; uninstall v1.3.1 before installing v1.3.2. SHA-256 fingerprint: `A9:B2:84:26:6F:80:2E:DC:88:18:F2:F0:4E:03:07:EA:53:16:4D:66:89:FB:0A:95:EC:3B:DF:DF:0B:EA:19:31`.
 - Generated apps are signed at runtime with per-package RSA 2048 keys stored in the app's private `files/signing/` directory. The same package on the same device keeps its key, so in-place upgrades work; clearing app data, uninstalling, or switching devices creates a new key, and previously generated apps must be uninstalled before reinstalling.
 - No private keys or keystores are committed. Build keys live in `keys/` and are ignored by Git.
 

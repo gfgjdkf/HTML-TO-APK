@@ -4,7 +4,7 @@
 
 HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML 文件并填写应用名、包名、版本信息，即可在本地生成可安装的 APK。二进制清单编码、ZIP 组装、v1/v2 签名全部由纯 Java 实现，全程离线，不依赖 aapt2 / d8 / Gradle / Android SDK / 服务器。
 
-当前发布：**v1.3.1**（与 v1.3 为同一 APK 构建）　｜　系统要求：**Android 8.0（API 26）及以上**　｜　许可证：**MIT**
+当前发布：**v1.3.2**　｜　系统要求：**Android 8.0（API 26）及以上**　｜　许可证：**MIT**
 
 ## 界面预览
 
@@ -12,9 +12,10 @@ HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML �
 
 ## 下载与安装
 
-- 下载页面：[Releases · v1.3.1](https://github.com/gfgjdkf/HTML-TO-APK/releases/tag/v1.3.1)
-- 安装包：[`HTML2APK-v1.3.1.apk`](https://github.com/gfgjdkf/HTML-TO-APK/releases/download/v1.3.1/HTML2APK-v1.3.1.apk)
-- 源码包：[`HTML2APK-Android-v1.3.1-source.zip`](https://github.com/gfgjdkf/HTML-TO-APK/releases/download/v1.3.1/HTML2APK-Android-v1.3.1-source.zip)（源码同时已入库，见「目录结构」）
+- 下载页面：[Releases · v1.3.2](https://github.com/gfgjdkf/HTML-TO-APK/releases/tag/v1.3.2)
+- 安装包：[`HTML2APK-v1.3.2.apk`](https://github.com/gfgjdkf/HTML-TO-APK/releases/download/v1.3.2/HTML2APK-v1.3.2.apk)
+- 源码包：[`HTML2APK-v1.3.2-source.zip`](https://github.com/gfgjdkf/HTML-TO-APK/releases/download/v1.3.2/HTML2APK-v1.3.2-source.zip)（源码同时已入库，见「目录结构」）
+- 签名说明：v1.3.2 使用新签名证书（SHA-256 指纹 `A9:B2:84:26:6F:80:2E:DC:88:18:F2:F0:4E:03:07:EA:53:16:4D:66:89:FB:0A:95:EC:3B:DF:DF:0B:EA:19:31`），与 v1.3.1 不同；已安装旧版需先卸载再安装。
 - 系统要求：Android 8.0（API 26）及以上
 - 安装步骤：
   1. 下载 APK 到手机；
@@ -23,14 +24,14 @@ HTML2APK 是一个不需要电脑的 Android 应用：在手机上选择 HTML �
 
 ## 资产与版本对应
 
-源码已入库（`app/`、`src/`、`libs/`、`tools/`），两个资产随 tag `v1.3.1` 的 Release 发布。以下版本信息为对资产的实际读取结果。
+源码已入库（`app/`、`src/`、`libs/`、`tools/`），两个资产随 tag `v1.3.2` 的 Release 发布。以下版本信息为对资产的实际读取结果。
 
 | 资产 | 实测 versionName / versionCode | 对应 tag / 提交 | 说明 |
 |---|---|---|---|
-| `HTML2APK-v1.3.1.apk` | 1.3 / 4 | tag `v1.3.1`（源码提交 ba78678） | 应用 v1.3.1；与源码包同版本 |
-| `HTML2APK-Android-v1.3.1-source.zip` | 1.3 / 4 | tag `v1.3.1`（源码提交 ba78678） | 源码已入库；与 APK 同版本（包名 com.htmitoapk.A 一致），APK 内 `assets/shell.dex` 与源码中的同名文件字节一致 |
+| `HTML2APK-v1.3.2.apk` | 1.3.2 / 5 | tag `v1.3.2`（源码提交 b18d15c） | 应用 v1.3.2；与源码包同版本 |
+| `HTML2APK-v1.3.2-source.zip` | 1.3.2 / 5（源码清单） | tag `v1.3.2`（源码提交 b18d15c） | 源码已入库；APK 内 `assets/shell.dex` 由 `tools/build.sh` 从源码重新生成 |
 
-以上资产与 tag 保持发布时状态。`v1.3.1` 之后仓库 main 已更新 WebView 安全设置、版本号输入与 `shell.dex` 构建流程，详见「构建」与「功能特性」。
+以上资产与 tag 保持发布时状态。v1.3.2 使用新签名证书，与 v1.3.1 不同；已安装 v1.3.1 的用户需先卸载再安装。
 
 ## 使用步骤
 
@@ -112,7 +113,7 @@ bash tools/build.sh
 | v1.2 | 源码阶段；`versionName` 1.2 / `versionCode` 3；采用固定密钥方案，无独立 APK 资产 |
 | v1.3 | 第二版；`versionName` 1.3 / `versionCode` 4；包名 `com.htmitoapk.A`，改为按包名在运行时生成密钥 |
 | v1.3.1 | 与 v1.3 为同一 APK 构建（SHA256 相同），仅做规范命名、源码打包与文档整理 |
-| v1.3.2 | 待发布；`versionName` 1.3.2 / `versionCode` 5；WebView 安全加固、可配置版本名称/版本号、`shell.dex` 纳入构建 |
+| v1.3.2 | `versionName` 1.3.2 / `versionCode` 5；WebView 安全加固、可配置版本名称/版本号、`shell.dex` 纳入构建；改用新签名证书，已安装旧版需卸载后重装 |
 
 ## 许可证
 
