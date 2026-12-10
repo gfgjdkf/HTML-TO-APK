@@ -56,6 +56,7 @@ The script compiles `src/com/doubao/html2apk/shell/ShellActivity.java` with `jav
 ## Versions and signing
 
 - Release assets: `HTML2APK-v1.3.1.apk` and `HTML2APK-Android-v1.3.1-source.zip`; both report versionName `1.3` / versionCode `4` and package `com.htmitoapk.A`.
+- v1.3.2 (unreleased): versionName `1.3.2` / versionCode `5`; WebView hardening, configurable version fields, and build-time `shell.dex` generation.
 - The source is imported in this repository (commit `ba78678`); the release tag is `v1.3.1`. The APK's `assets/shell.dex` is byte-identical to the file in the source archive.
 - Release assets and tags are unchanged after v1.3.1. Repository main has since updated the WebView security settings, version inputs, and the `shell.dex` build flow; see Build and Features above.
 - Generated apps are signed at runtime with per-package RSA 2048 keys stored in the app's private `files/signing/` directory. The same package on the same device keeps its key, so in-place upgrades work; clearing app data, uninstalling, or switching devices creates a new key, and previously generated apps must be uninstalled before reinstalling.

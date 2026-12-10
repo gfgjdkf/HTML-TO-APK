@@ -33,6 +33,16 @@ for f in "$AAPT2" "$D8" "$ZIPALIGN" "$APKSIGNER" "$ANDROID_JAR" "$JDK/bin/javac"
   [ -e "$f" ] || { echo "缺少依赖：$f"; exit 1; }
 done
 
+JAVAC_VERSION="$("$JDK/bin/javac" -version 2>&1 | awk '{print $2}')"
+case "$JAVAC_VERSION" in
+  17.*) ;;
+  *)
+    echo "警告：当前 javac 版本为 $JAVAC_VERSION，构建脚本要求 JDK 17。"
+    echo "build-tools 34 的 d8 可能无法处理更高版本 javac 生成的 class 文件，"
+    echo "如遇 d8 内部错误，请将 JDK 指向 JDK 17 后重试。"
+    ;;
+esac
+
 # ---- 本应用自身的签名密钥（只在构建时使用，不会打进 APK）----
 # 可通过 KS_PATH / KS_ALIAS / KS_PASS 覆盖；未提供密码时自动生成并保存在 keys/.pass
 KEYS_DIR="${KEYS_DIR:-keys}"
@@ -105,7 +115,6 @@ cp base.apk unsigned.apk
 zip -q -X -j unsigned.apk dex/classes.dex
 cd "$ROOT"
 
-echo "[6/6] 对齐 + 签名"
 "$ZIPALIGN" -f -p 4 build/unsigned.apk build/aligned.apk
 "$APKSIGNER" sign \
   --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \

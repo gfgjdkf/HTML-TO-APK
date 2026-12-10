@@ -112,6 +112,7 @@ bash tools/build.sh
 | v1.2 | 源码阶段；`versionName` 1.2 / `versionCode` 3；采用固定密钥方案，无独立 APK 资产 |
 | v1.3 | 第二版；`versionName` 1.3 / `versionCode` 4；包名 `com.htmitoapk.A`，改为按包名在运行时生成密钥 |
 | v1.3.1 | 与 v1.3 为同一 APK 构建（SHA256 相同），仅做规范命名、源码打包与文档整理 |
+| v1.3.2 | 待发布；`versionName` 1.3.2 / `versionCode` 5；WebView 安全加固、可配置版本名称/版本号、`shell.dex` 纳入构建 |
 
 ## 许可证
 
