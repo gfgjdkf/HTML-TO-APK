@@ -21,6 +21,14 @@ ANDROID_JAR="$SDK/$PLATFORM"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+if [ ! -d "$SDK/$BT" ]; then
+  echo "缺少 Android build-tools：$SDK/$BT"
+  echo "请安装 build-tools 34.0.0（包含 aapt2/d8/zipalign/apksigner），"
+  echo "或用 SDK、BT 环境变量指向已安装的 SDK 与 build-tools 版本。"
+  echo "其中 d8 用于把 src/.../shell/ShellActivity.java 编译成 assets/shell.dex。"
+  exit 1
+fi
+
 for f in "$AAPT2" "$D8" "$ZIPALIGN" "$APKSIGNER" "$ANDROID_JAR" "$JDK/bin/javac" libs/apksigner.jar; do
   [ -e "$f" ] || { echo "缺少依赖：$f"; exit 1; }
 done
@@ -51,9 +59,9 @@ if [ ! -f "$KS" ]; then
     -dname "CN=HTML2APK, OU=App, O=App, L=CN, ST=CN, C=CN"
 fi
 
-rm -rf build && mkdir -p build/{classes,dex,res,flat}
+rm -rf build && mkdir -p build/{classes,dex,res,flat,shell-classes,shell,assets}
 
-echo "[1/6] 编译 Java"
+echo "[1/7] 编译转换器 Java"
 javac -source 8 -target 8 -nowarn -encoding UTF-8 \
   -bootclasspath "$ANDROID_JAR" -cp libs/apksigner.jar \
   -d build/classes \
@@ -62,22 +70,36 @@ javac -source 8 -target 8 -nowarn -encoding UTF-8 \
   src/com/doubao/html2apk/core/MiniApkBuilder.java \
   src/com/doubao/html2apk/core/OnDeviceKeys.java
 
-echo "[2/6] d8 生成 dex（内嵌 apksig 签名库）"
+echo "[2/7] 编译网页外壳 ShellActivity.java"
+javac -source 8 -target 8 -nowarn -encoding UTF-8 \
+  -bootclasspath "$ANDROID_JAR" \
+  -d build/shell-classes \
+  src/com/doubao/html2apk/shell/ShellActivity.java
+
+echo "[3/7] d8 生成 shell.dex"
+"$D8" --release --min-api 21 --lib "$ANDROID_JAR" --output build/shell \
+  $(find build/shell-classes -name '*.class')
+
+mkdir -p build/assets
+if [ -d app/assets ]; then cp -a app/assets/. build/assets/; fi
+cp build/shell/classes.dex build/assets/shell.dex
+
+echo "[4/7] d8 生成 dex（内嵌 apksig 签名库）"
 "$D8" --release --min-api 26 --lib "$ANDROID_JAR" --output build/dex \
   $(find build/classes -name '*.class') libs/apksigner.jar
 
-echo "[3/6] aapt2 编译资源"
+echo "[5/7] aapt2 编译资源"
 "$AAPT2" compile --dir app/res -o build/flat
 FLATS=$(find build/flat -name '*.flat' | tr '\n' ' ')
 
-echo "[4/6] aapt2 link"
+echo "[6/7] aapt2 link"
 "$AAPT2" link -o build/base.apk \
   -I "$ANDROID_JAR" \
   --manifest app/AndroidManifest.xml \
-  -A app/assets \
+  -A build/assets \
   $FLATS
 
-echo "[5/6] 并入 classes.dex"
+echo "[7/7] 并入 classes.dex、对齐 + 签名"
 cd build
 cp base.apk unsigned.apk
 zip -q -X -j unsigned.apk dex/classes.dex

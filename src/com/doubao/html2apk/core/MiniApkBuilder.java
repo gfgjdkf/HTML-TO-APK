@@ -24,31 +24,37 @@ public class MiniApkBuilder {
     /** 固定外壳类名：与 manifest 的 package 无关，因此同一份 dex 可复用于任意包名 */
     public static final String SHELL_CLASS = "com.doubao.html2apk.shell.ShellActivity";
 
-    // ---------- 框架属性资源 ID（取自 android-34 平台公开资源表） ----------
-    private static final int ATTR_VERSION_CODE = 0x0101021b;
-    private static final int ATTR_VERSION_NAME = 0x0101021c;
-    private static final int ATTR_MIN_SDK = 0x0101020c;
-    private static final int ATTR_TARGET_SDK = 0x01010270;
-    private static final int ATTR_LABEL = 0x01010001;
-    private static final int ATTR_THEME = 0x01010000;
-    private static final int ATTR_HW_ACCEL = 0x010102d3;
-    private static final int ATTR_CLEARTEXT = 0x010104ec;
-    private static final int ATTR_NAME = 0x01010003;
-    private static final int ATTR_EXPORTED = 0x01010010;
-    /** style/Theme.NoTitleBar */
+    /** 平台框架属性：名称 + android-34 public.xml 中的资源 ID（package 无 ID，记为 0） */
+    private static class AttrDef {
+        final String name;
+        final int id;
+
+        AttrDef(String name, int id) {
+            this.name = name;
+            this.id = id;
+        }
+    }
+
+    // ---------- 框架属性资源 ID：android-34 平台 public.xml ----------
+    // 来源：Android 14 (API 34) 的 frameworks/base/core/res/res/values/public.xml。
+    // 属性名按此顺序进入 AXML 字符串池，资源映射表使用同一顺序的 ID。
+    private static final AttrDef[] ATTR_DEFS = {
+            new AttrDef("versionCode", 0x0101021b),
+            new AttrDef("versionName", 0x0101021c),
+            new AttrDef("minSdkVersion", 0x0101020c),
+            new AttrDef("targetSdkVersion", 0x01010270),
+            new AttrDef("label", 0x01010001),
+            new AttrDef("theme", 0x01010000),
+            new AttrDef("hardwareAccelerated", 0x010102d3),
+            new AttrDef("usesCleartextTraffic", 0x010104ec),
+            new AttrDef("name", 0x01010003),
+            new AttrDef("exported", 0x01010010),
+            new AttrDef("package", 0), // package 无资源 ID
+    };
+    /** style/Theme.NoTitleBar，来源同 android-34 public.xml */
     private static final int THEME_NO_TITLE_BAR = 0x01030006;
 
-    /** 属性名必须占据字符串池最前面的位置，资源映射表按同一索引对齐 */
-    private static final String[] ATTR_NAMES = {
-            "versionCode", "versionName", "minSdkVersion", "targetSdkVersion",
-            "label", "theme", "hardwareAccelerated", "usesCleartextTraffic",
-            "name", "exported", "package"
-    };
-    private static final int[] ATTR_IDS = {
-            ATTR_VERSION_CODE, ATTR_VERSION_NAME, ATTR_MIN_SDK, ATTR_TARGET_SDK,
-            ATTR_LABEL, ATTR_THEME, ATTR_HW_ACCEL, ATTR_CLEARTEXT,
-            ATTR_NAME, ATTR_EXPORTED, 0 /* package 无资源 ID */
-    };
+    // 下标对应 ATTR_DEFS 中的位置，供 buildManifest 构造属性时使用
     private static final int A_NAME = 8;
     private static final int A_EXPORTED = 9;
     private static final int A_PACKAGE = 10;
@@ -60,6 +66,10 @@ public class MiniApkBuilder {
     private static final int A_THEME = 5;
     private static final int A_HW_ACCEL = 6;
     private static final int A_CLEARTEXT = 7;
+
+    /** 生成应用的 SDK 配置；targetSdk 集中管理，保持当前输出 33。 */
+    private static final int MIN_SDK = 21;
+    private static final int TARGET_SDK = 33;
 
     // AXML 值类型
     private static final int TYPE_REFERENCE = 0x01;
@@ -76,9 +86,9 @@ public class MiniApkBuilder {
     public static byte[] buildManifest(String pkg, String label, int versionCode,
                                        String versionName, int minSdk, int targetSdk) throws IOException {
         Pool pool = new Pool();
-        // 先把属性名占位压入池（顺序必须与 ATTR_IDS 一致）
-        int[] attrIdx = new int[ATTR_NAMES.length];
-        for (int i = 0; i < ATTR_NAMES.length; i++) attrIdx[i] = pool.add(ATTR_NAMES[i]);
+        // 属性名按 ATTR_DEFS 顺序压入池（资源映射表使用同一顺序）
+        int[] attrIdx = new int[ATTR_DEFS.length];
+        for (int i = 0; i < ATTR_DEFS.length; i++) attrIdx[i] = pool.add(ATTR_DEFS[i].name);
 
         int androidNs = pool.add("http://schemas.android.com/apk/res/android");
 
@@ -99,18 +109,13 @@ public class MiniApkBuilder {
         body.start(pool.add("uses-sdk"), NO_NS, sdk, androidNs);
         body.end(pool.add("uses-sdk"), NO_NS);
 
-        // <uses-permission android:name="android.permission.INTERNET" />
-        List<Attr> perm = new ArrayList<>();
-        perm.add(str(attrIdx[A_NAME], androidNs, pool.add("android.permission.INTERNET")));
-        body.start(pool.add("uses-permission"), NO_NS, perm, androidNs);
-        body.end(pool.add("uses-permission"), NO_NS);
-
+        // 外壳只加载本地 assets，不需要 INTERNET；同时关闭明文流量。
         // <application ...>
         List<Attr> app = new ArrayList<>();
         app.add(str(attrIdx[A_LABEL], androidNs, pool.add(label)));
         app.add(ref(attrIdx[A_THEME], THEME_NO_TITLE_BAR));
         app.add(bool(attrIdx[A_HW_ACCEL], true));
-        app.add(bool(attrIdx[A_CLEARTEXT], true));
+        app.add(bool(attrIdx[A_CLEARTEXT], false));
         body.start(pool.add("application"), NO_NS, app, androidNs);
 
         // <activity android:name="<SHELL_CLASS>" android:exported="true">
@@ -136,7 +141,7 @@ public class MiniApkBuilder {
         body.end(pool.add("manifest"), NO_NS);
         body.nsEnd(pool.add("android"), androidNs);
 
-        return assemble(pool, ATTR_IDS, body.toByteArray());
+        return assemble(pool, ATTR_DEFS, body.toByteArray());
     }
 
     private static Attr str(int nameIdx, int nsIdx, int valueIdx) {
@@ -251,7 +256,7 @@ public class MiniApkBuilder {
     }
 
     /** 组装 AXML：文件头 + 字符串池 + 资源映射 + 节点体 */
-    private static byte[] assemble(Pool pool, int[] resIds, byte[] body) throws IOException {
+    private static byte[] assemble(Pool pool, AttrDef[] defs, byte[] body) throws IOException {
         ByteArrayOutputStream sp = new ByteArrayOutputStream();
         int n = pool.items.size();
         List<Integer> offsets = new ArrayList<>();
@@ -296,10 +301,10 @@ public class MiniApkBuilder {
         ByteArrayOutputStream rm = new ByteArrayOutputStream();
         writeLe16(rm, 0x0180);          // RES_XML_RESOURCE_MAP_TYPE
         writeLe16(rm, 0x0008);
-        writeLe32(rm, 8 + 4 * resIds.length);
-        for (int id : resIds) writeLe32(rm, id);
+        writeLe32(rm, 8 + 4 * defs.length);
+        for (AttrDef def : defs) writeLe32(rm, def.id);
 
-        int total = 8 + spSize + (8 + 4 * resIds.length) + body.length;
+        int total = 8 + spSize + (8 + 4 * defs.length) + body.length;
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         writeLe16(out, 0x0003);         // RES_XML_TYPE
         writeLe16(out, 0x0008);
@@ -366,7 +371,13 @@ public class MiniApkBuilder {
     // ================================================================
     public static File convert(File workDir, byte[] html, String appName, String pkg,
                                byte[] dex, PrivateKey key, List<X509Certificate> chain) throws Exception {
-        byte[] manifest = buildManifest(pkg, appName, 1, "1.0", 21, 33);
+        return convert(workDir, html, appName, pkg, 1, "1.0", dex, key, chain);
+    }
+
+    public static File convert(File workDir, byte[] html, String appName, String pkg,
+                               int versionCode, String versionName,
+                               byte[] dex, PrivateKey key, List<X509Certificate> chain) throws Exception {
+        byte[] manifest = buildManifest(pkg, appName, versionCode, versionName, MIN_SDK, TARGET_SDK);
         byte[] apk = buildUnsignedApk(manifest, dex, html);
         File in = new File(workDir, "unsigned.apk");
         File out = new File(workDir, "signed.apk");

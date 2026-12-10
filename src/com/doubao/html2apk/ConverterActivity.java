@@ -48,6 +48,8 @@ public class ConverterActivity extends Activity {
     private TextView tvFile;
     private EditText etName;
     private EditText etPkg;
+    private EditText etVerName;
+    private EditText etVerCode;
     private TextView tvLog;
     private Button btnGen;
 
@@ -83,9 +85,13 @@ public class ConverterActivity extends Activity {
         en = !en;
         String keptName = etName == null ? "" : etName.getText().toString();
         String keptPkg = etPkg == null ? "" : etPkg.getText().toString();
+        String keptVerName = etVerName == null ? "" : etVerName.getText().toString();
+        String keptVerCode = etVerCode == null ? "" : etVerCode.getText().toString();
         setContentView(buildUi());
         if (keptName.length() > 0) etName.setText(keptName);
         if (keptPkg.length() > 0) etPkg.setText(keptPkg);
+        if (keptVerName.length() > 0) etVerName.setText(keptVerName);
+        if (keptVerCode.length() > 0) etVerCode.setText(keptVerCode);
         if (htmlBytes != null) {
             tvFile.setText(t("已选择：", "Selected: ") + Math.max(1, htmlBytes.length / 1024) + " KB");
         }
@@ -166,7 +172,16 @@ public class ConverterActivity extends Activity {
         root.addView(label(t("③ 包名（可留空，自动生成）", "③ Package name (optional, auto-generated)")));
         etPkg = input("", InputType.TYPE_CLASS_TEXT);
         etPkg.setHint(t("例如 com.me.myapp", "e.g. com.me.myapp"));
-        root.addView(etPkg, lp(-1, -2, 0, 18));
+        root.addView(etPkg, lp(-1, -2, 0, 14));
+
+        root.addView(label(t("④ 版本名称（默认 1.0）", "④ Version name (default 1.0)")));
+        etVerName = input("1.0", InputType.TYPE_CLASS_TEXT);
+        root.addView(etVerName, lp(-1, -2, 0, 14));
+
+        root.addView(label(t("⑤ 版本号（1–2100000000，默认 1）",
+                "⑤ Version code (1–2100000000, default 1)")));
+        etVerCode = input("1", InputType.TYPE_CLASS_NUMBER);
+        root.addView(etVerCode, lp(-1, -2, 0, 18));
 
         btnGen = primary(t("开始生成 APK", "Build APK"), "#16A34A");
         btnGen.setOnClickListener(new View.OnClickListener() {
@@ -287,6 +302,30 @@ public class ConverterActivity extends Activity {
             toast(t("包名格式不对，例如 com.me.myapp", "Invalid package name, e.g. com.me.myapp"));
             return;
         }
+
+        final String versionName = etVerName.getText().toString().trim();
+        if (versionName.length() == 0) {
+            toast(t("请填写版本名称", "Please enter a version name"));
+            return;
+        }
+        if (versionName.length() > 64) {
+            toast(t("版本名称不能超过 64 个字符", "Version name must be at most 64 characters"));
+            return;
+        }
+
+        final int versionCode;
+        try {
+            versionCode = Integer.parseInt(etVerCode.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            toast(t("版本号必须是 1 到 2100000000 之间的整数",
+                    "Version code must be an integer between 1 and 2100000000"));
+            return;
+        }
+        if (versionCode < 1 || versionCode > 2100000000) {
+            toast(t("版本号必须是 1 到 2100000000 之间的整数",
+                    "Version code must be an integer between 1 and 2100000000"));
+            return;
+        }
         final String fPkg = pkg;
 
         btnGen.setEnabled(false);
@@ -296,7 +335,7 @@ public class ConverterActivity extends Activity {
         pool.execute(new Runnable() {
             public void run() {
                 try {
-                    File apk = doConvert(htmlBytes, appName, fPkg);
+                    File apk = doConvert(htmlBytes, appName, fPkg, versionCode, versionName);
                     final File finalApk = apk;
                     runOnUiThread(new Runnable() {
                         public void run() {
@@ -326,15 +365,16 @@ public class ConverterActivity extends Activity {
         });
     }
 
-    private File doConvert(byte[] html, String appName, String pkg) throws Exception {
+    private File doConvert(byte[] html, String appName, String pkg,
+                           int versionCode, String versionName) throws Exception {
         byte[] dex = readAsset("shell.dex");
         OnDeviceKeys.Identity identity =
                 OnDeviceKeys.getOrCreate(new File(getFilesDir(), "signing"), pkg);
 
         File dir = new File(getCacheDir(), "build");
         if (!dir.exists()) dir.mkdirs();
-        File signed = MiniApkBuilder.convert(dir, html, appName, pkg, dex, identity.key,
-                Collections.singletonList(identity.cert));
+        File signed = MiniApkBuilder.convert(dir, html, appName, pkg, versionCode, versionName,
+                dex, identity.key, Collections.singletonList(identity.cert));
 
         File outputDir = getExternalFilesDir("apk");
         if (outputDir == null) outputDir = dir;

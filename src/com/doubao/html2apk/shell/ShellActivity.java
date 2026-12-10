@@ -21,14 +21,15 @@ public class ShellActivity extends Activity {
         super.onCreate(savedInstanceState);
         webView = new WebView(this);
         WebSettings s = webView.getSettings();
+        // 本地页面需要 JavaScript；仅保留同源本地资源访问，关闭 file:// 跨源能力。
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(true);
-        s.setAllowFileAccessFromFileURLs(true);
-        s.setAllowUniversalAccessFromFileURLs(true);
+        s.setAllowFileAccess(true); // 需要加载 file:///android_asset/index.html
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setJavaScriptCanOpenWindowsAutomatically(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
